@@ -1,0 +1,103 @@
+name: email-triage
+version: "1.0.0"
+description: >
+  A real-world email triage environment where AI agents must flag urgent emails,
+  categorize messages by topic, and compose professional replies. Models three
+  core email management tasks humans perform daily.
+
+domain: productivity
+tags:
+  - email
+  - nlp
+  - triage
+  - classification
+  - generation
+  - openenv
+
+author: OpenEnv Email Triage
+license: MIT
+homepage: https://huggingface.co/spaces/openenv/email-triage
+
+tasks:
+  - id: task1_flag_urgent
+    name: Urgent Email Identification
+    difficulty: easy
+    max_steps: 25
+    score_range: [0.0, 1.0]
+    description: >
+      Identify and flag all urgent emails (production issues, deadlines, CEO messages)
+      while avoiding false positives on newsletters and promotions.
+
+  - id: task2_categorize
+    name: Email Categorization & Routing
+    difficulty: medium
+    max_steps: 35
+    score_range: [0.0, 1.0]
+    description: >
+      Read 10 business emails and apply the correct category label to each one for
+      proper routing. Categories: billing, engineering, vendor, recruiting, legal,
+      marketing, finance, social, security, management.
+
+  - id: task3_reply
+    name: Professional Email Reply Composition
+    difficulty: hard
+    max_steps: 40
+    score_range: [0.0, 1.0]
+    description: >
+      Compose contextually-appropriate professional replies to 5 challenging emails:
+      an angry enterprise client, a Fortune 500 VP prospect, a burned-out employee,
+      a technical partner, and a journalist asking about sensitive matters.
+
+observation_space:
+  type: object
+  description: >
+    Inbox list of Email objects with id, sender, subject, body (masked until read),
+    timestamp, labels, and read status. Plus task instructions, step counter,
+    and aggregate stats.
+
+action_space:
+  type: object
+  fields:
+    action_type:
+      type: string
+      enum: [read, reply, archive, flag, delete, label, forward, no_op]
+    email_id:
+      type: string
+      optional: true
+    reply_text:
+      type: string
+      optional: true
+    forward_to:
+      type: string
+      optional: true
+    label_name:
+      type: string
+      optional: true
+    reasoning:
+      type: string
+      optional: true
+
+reward:
+  range: [-1.0, 1.0]
+  shaping: >
+    Per-step base penalty (-0.01) encourages efficiency.
+    Read-before-act bonus (+0.02) rewards proper information gathering.
+    Substantive reply bonus (+0.02) rewards thoughtful responses.
+    No-op penalty (-0.02) discourages inaction.
+    Episode grader score (0.0–1.0) is the primary evaluation metric.
+
+endpoints:
+  base_url: http://localhost:8000
+  reset: POST /reset
+  step: POST /step
+  state: GET /state
+  tasks: GET /tasks
+  grader: GET /grader
+  baseline: GET /baseline
+  health: GET /health
+
+docker:
+  image: openenv-email-triage
+  port: 8000
+  build: docker build -t openenv-email-triage .
+  run: docker run -p 8000:8000 openenv-email-triage
